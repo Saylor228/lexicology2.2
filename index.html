@@ -821,6 +821,8 @@
 		<button class="menu-btn" onclick="toggleMenu()" aria-label="Меню">☰ Меню</button>
 		<button class="menu-btn" id="home-btn" onclick="menuNew()" style="display:none">⌂ На головну</button>
 		<span id="status-bar"></span>
+		<button class="menu-btn" id="auth-btn" style="margin-left:auto" disabled>Увійти через Google</button>
+		<span id="sync-state" style="font-size:.85rem;color:var(--muted)" role="status"></span>
 		<div id="progress"><i id="progress-fill"></i></div>
 	</div>
 	<button class="fab" id="next-btn" onclick="goNext()" style="display:none">Далі ↓</button>
@@ -953,9 +955,9 @@
 			return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 		}
 
-		function shuffleArray(array) {
+		function shuffleArray(array, rnd = Math.random) {
 			for (let i = array.length - 1; i > 0; i--) {
-				const j = Math.floor(Math.random() * (i + 1));
+				const j = Math.floor(rnd() * (i + 1));
 				[array[i], array[j]] = [array[j], array[i]];
 			}
 			return array;
@@ -1046,7 +1048,7 @@
 			guard(() => launch(shuffleArray(rawData.slice()), lastMode));
 		}
 		function menuNew() {
-			guard(() => { closeMenu(); showSetup(); window.scrollTo(0, 0); });
+			closeMenu(); showSetup(); window.scrollTo(0, 0);
 		}
 		function menuMistakes() {
 			guard(startMistakes);
@@ -1071,6 +1073,7 @@
 			window.scrollTo(0, 0);
 			const gap = document.querySelector(`#q-${i} .gap-input:not(:disabled)`);
 			if (gap) gap.focus({ preventScroll: true });
+			saveSession();
 		}
 
 		function nextOne() {
@@ -1177,6 +1180,12 @@
 			</div>
 			<div id="total-info"></div>
 			<button class="big-btn" onclick="startQuiz()">Почати тест</button>`;
+			const run = readStore(RUN_KEY, null);
+			if (run) html = `<div class="mistakes-box"><b>Є незавершений тест:</b> перевірено ${run.items.filter(x => x.checked).length} із ${run.items.length}.
+				<button class="big-btn" style="margin-top:10px" onclick="resumeSession()">Продовжити тест</button></div>` + html;
+			const hist = readStore(HIST_KEY, []);
+			if (hist.length) html += `<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:600">Мої результати (${hist.length})</summary>` +
+				hist.map(h => `<div class="matching-row"><span>${new Date(h.t).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' })}, ${h.mode === 'exam' ? 'іспит' : 'тренування'}</span><b>${Number(h.score)}/${Number(h.total)} (${Math.round(h.score / h.total * 100)}%)</b></div>`).join('') + '</details>';
 			el.innerHTML = html;
 			applySettings();
 			updateTotal();
@@ -1217,9 +1226,48 @@
 			});
 		}
 
-		function launch(pool, m) {
+		/* незавершений тест та історія результатів (зберігаються в цьому браузері) */
+		const RUN_KEY = 'lex_session_v1', HIST_KEY = 'lex_history_v1';
+		let restoring = false;
+		function readStore(k, def) {
+			try { return JSON.parse(localStorage.getItem(k)) || def; } catch (e) { return def; }
+		}
+		function writeStore(k, v) {
+			try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { }
+		}
+		function fields(i) {
+			return Array.from(document.querySelectorAll(`#q-${i} input, #q-${i} select`));
+		}
+		function saveSession() {
+			if (restoring || finished || !quizData.length) return;
+			writeStore(RUN_KEY, {
+				mode, current, auto: autoNext,
+				items: quizData.map((q, i) => ({ id: q.id, seed: q.seed, checked: !!q.checked, v: fields(i).map(f => f.type === 'radio' ? f.checked : f.value) }))
+			});
+		}
+		function resumeSession() {
+			const run = readStore(RUN_KEY, null);
+			if (!run) return;
+			const items = run.items.filter(x => rawData.some(d => d.id === x.id));
+			if (!items.length) return;
+			restoring = true;
+			autoNext = false;
+			launch(items, run.mode, items);
+			items.forEach((x, i) => {
+				fields(i).forEach((f, k) => { if (f.type === 'radio') f.checked = x.v[k]; else f.value = x.v[k]; });
+				markAnswered(i);
+				if (x.checked) checkQuestion(i, false);
+			});
+			autoNext = run.auto;
+			show(Math.min(run.current, items.length - 1));
+			restoring = false;
+		}
+		document.addEventListener('input', saveSession);
+		document.addEventListener('change', saveSession);
+
+		function launch(pool, m, saved) {
 			mode = m;
-			quizData = pool.map(x => Object.assign({}, rawData.find(d => d.id === x.id)));
+			quizData = pool.map((x, i) => Object.assign({}, rawData.find(d => d.id === x.id), { seed: saved ? saved[i].seed : 1 + Math.floor(Math.random() * 2147483000) }));
 			document.getElementById('setup-area').style.display = 'none';
 			setQuizUI(true);
 			document.getElementById('lead').style.display = 'none';
@@ -1305,6 +1353,8 @@
 			navContainer.innerHTML = '';
 
 			quizData.forEach((item, index) => {
+				let x = item.seed;
+				const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
 				const qBlock = document.createElement('div');
 				qBlock.classList.add('question-block');
 				qBlock.id = `q-${index}`;
@@ -1320,8 +1370,8 @@
 				qBlock.appendChild(qTitle);
 
 				if (item.type === 'matching') {
-					item.shuffledLeft = shuffleArray(item.left.map((text, i) => ({ text, origIdx: i })));
-					item.shuffledRight = shuffleArray(item.right.map((text, i) => ({ text, origIdx: i })));
+					item.shuffledLeft = shuffleArray(item.left.map((text, i) => ({ text, origIdx: i })), rnd);
+					item.shuffledRight = shuffleArray(item.right.map((text, i) => ({ text, origIdx: i })), rnd);
 
 					const matchingContainer = document.createElement('div');
 					item.shuffledLeft.forEach((leftObj, rowIdx) => {
@@ -1350,7 +1400,7 @@
 					qBlock.appendChild(div);
 
 				} else {
-					item.shuffledOptions = shuffleArray(item.a.map((text, i) => ({ text, origIdx: i })));
+					item.shuffledOptions = shuffleArray(item.a.map((text, i) => ({ text, origIdx: i })), rnd);
 					const optionsList = document.createElement('ul');
 					optionsList.classList.add('options-list');
 					item.shuffledOptions.forEach((opt, optIdx) => {
@@ -1494,6 +1544,7 @@
 			}
 			updateMistakesBtn();
 			updateLive();
+			saveSession();
 		}
 
 		function finishTest(sure) {
@@ -1507,6 +1558,8 @@
 			const total = quizData.length;
 			const score = quizData.filter(x => x.ok).length;
 			const wrong = total - score;
+			try { localStorage.removeItem(RUN_KEY); } catch (e) { }
+			writeStore(HIST_KEY, [{ t: Date.now(), score, total, mode }, ...readStore(HIST_KEY, [])].slice(0, 20));
 			const resultSummary = document.getElementById('result-summary');
 			resultSummary.style.display = 'block';
 			resultSummary.innerHTML = `Результат: ${score} з ${total} (${Math.round((score / total) * 100)}%)` +
@@ -1521,6 +1574,113 @@
 
 		window.onload = () => { renderParts(); showSetup(); };
 	</script>
+<script type="module">
+	import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+	import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+	import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+	const app = initializeApp({
+		apiKey: "AIzaSyC3G4Vtv7QH-YL0tMjaupbafpqhaDp89Mw",
+		authDomain: "lexicology-test.firebaseapp.com",
+		projectId: "lexicology-test",
+		storageBucket: "lexicology-test.firebasestorage.app",
+		messagingSenderId: "384827465338",
+		appId: "1:384827465338:web:f90bc0f1e50ba6957b25c3"
+	});
+	const auth = getAuth(app);
+	const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+	const KEYS = ['lex_mistakes_v1', 'lex_session_v1', 'lex_history_v1', 'lex_settings_v5'];
+	const META = 'lex_sync_v1';
+	const btn = document.getElementById('auth-btn');
+	const state = document.getElementById('sync-state');
+	let user = null, busy = false;
+
+	const snapshot = () => Object.fromEntries(KEYS.map(k => [k, localStorage.getItem(k)]));
+	const meta = () => JSON.parse(localStorage.getItem(META) || '{}');
+	const clearLocal = () => [...KEYS, META].forEach(k => localStorage.removeItem(k));
+	const list = v => JSON.parse(v || '[]');
+
+	/* зміни з обох сторін: історію та помилки об'єднуємо, в решті перемагає цей пристрій */
+	function merge(k, mine, theirs) {
+		if (k === 'lex_mistakes_v1') return JSON.stringify([...new Set([...list(mine), ...list(theirs)])]);
+		if (k === 'lex_history_v1') {
+			const all = new Map([...list(theirs), ...list(mine)].map(h => [h.t, h]));
+			return JSON.stringify([...all.values()].sort((a, b) => b.t - a.t).slice(0, 20));
+		}
+		return mine ?? theirs;
+	}
+
+	async function sync() {
+		if (!user || busy) return;
+		busy = true;
+		const who = user;
+		try {
+			const ref = doc(db, 'users', who.uid, 'data', 'progress');
+			const remote = (await getDoc(ref)).data()?.store || {};
+			if (user !== who) return;
+			const base = meta().base || {};
+			const local = snapshot();
+			const next = {};
+			let changed = false;
+			KEYS.forEach(k => {
+				const l = local[k], r = remote[k] ?? null, b = base[k] ?? null;
+				next[k] = l === b ? r : (r === b ? l : merge(k, l, r));
+				/* порожня хмара при першому вході не стирає локальні дані */
+				if (next[k] === null && b === null) next[k] = l;
+				if (next[k] !== l) {
+					changed = true;
+					if (next[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, next[k]);
+				}
+			});
+			if (KEYS.some(k => next[k] !== (remote[k] ?? null))) {
+				setDoc(ref, { store: next, updatedAt: serverTimestamp() }).catch(fail);
+			}
+			localStorage.setItem(META, JSON.stringify({ uid: who.uid, base: next }));
+			state.textContent = navigator.onLine ? 'Збережено' : 'Без інтернету, відправиться пізніше';
+			if (changed) {
+				updateMistakesBtn();
+				if (!quizData.length) showSetup();
+			}
+		} catch (e) { fail(e); }
+		finally { busy = false; }
+	}
+
+	function fail(e) {
+		console.error(e);
+		state.textContent = 'Не вдалося зберегти в акаунт';
+	}
+
+	onAuthStateChanged(auth, u => {
+		user = u;
+		btn.disabled = false;
+		btn.textContent = u ? 'Вийти' : 'Увійти через Google';
+		btn.title = u ? u.email : '';
+		state.textContent = u ? 'Завантаження…' : 'Увійдіть, щоб зберегти прогрес';
+		if (!u) return;
+		if (meta().uid && meta().uid !== u.uid) clearLocal();
+		setDoc(doc(db, 'users', u.uid), { name: u.displayName, email: u.email }, { merge: true }).catch(fail);
+		sync();
+	});
+
+	btn.onclick = async () => {
+		if (!user) {
+			signInWithPopup(auth, new GoogleAuthProvider()).catch(e => askConfirm(`Не вдалося увійти (${e.code}).`, 'Зрозуміло', null, null));
+			return;
+		}
+		if (!navigator.onLine) { askConfirm('Щоб вийти без втрати даних, підключіться до інтернету.', 'Зрозуміло', null, null); return; }
+		await sync();
+		await signOut(auth);
+		clearLocal();
+		location.reload();
+	};
+
+	setInterval(() => {
+		const base = meta().base || {};
+		if (user && KEYS.some(k => localStorage.getItem(k) !== (base[k] ?? null))) sync();
+	}, 3000);
+	addEventListener('online', sync);
+	document.addEventListener('visibilitychange', sync);
+</script>
 </body>
 
 </html>
