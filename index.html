@@ -560,6 +560,113 @@
 			display: none;
 		}
 
+		.type-sec {
+			border: 1px solid var(--line);
+			border-radius: 12px;
+			padding: 14px 16px;
+			margin: 12px 0;
+		}
+
+		.type-head {
+			display: flex;
+			justify-content: space-between;
+			align-items: flex-start;
+			gap: 12px;
+			margin-bottom: 10px;
+		}
+
+		.type-hint {
+			color: var(--muted);
+			font-size: 0.88rem;
+		}
+
+		.sec-toggle {
+			color: var(--primary);
+			font-size: 0.88rem;
+			cursor: pointer;
+			white-space: nowrap;
+			text-decoration: underline;
+		}
+
+		.chips,
+		.menu-chips {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+
+		.chip-check {
+			padding: 8px 12px;
+			border-radius: 999px;
+			font-size: 0.95rem;
+			align-items: center;
+		}
+
+		.chip-check input {
+			margin: 0 8px 0 0;
+			transform: none;
+		}
+
+		.chip {
+			border: 1px solid var(--line);
+			background: var(--surface);
+			border-radius: 999px;
+			padding: 8px 14px;
+			font-size: 0.92rem;
+			cursor: pointer;
+		}
+
+		.chip:hover {
+			background: var(--primary-soft);
+			border-color: var(--primary);
+		}
+
+		.modal-back {
+			position: fixed;
+			inset: 0;
+			background: rgba(0, 0, 0, 0.55);
+			z-index: 200;
+			align-items: center;
+			justify-content: center;
+			padding: 16px;
+		}
+
+		.modal {
+			background: var(--surface);
+			border-radius: var(--radius);
+			padding: 22px;
+			width: 100%;
+			max-width: 400px;
+		}
+
+		.modal p {
+			margin: 0 0 18px;
+			font-size: 1.05rem;
+			line-height: 1.45;
+		}
+
+		.modal-btns {
+			display: flex;
+			gap: 10px;
+			justify-content: flex-end;
+		}
+
+		.modal-btns button {
+			padding: 11px 18px;
+			border-radius: 10px;
+			font-size: 1rem;
+			font-weight: 600;
+			cursor: pointer;
+			border: 1px solid var(--line);
+			background: var(--surface);
+		}
+
+		.modal-btns .modal-ok {
+			background: var(--primary);
+			color: var(--primary-ink);
+			border-color: var(--primary);
+		}
+
 		.fab {
 			position: fixed;
 			right: 16px;
@@ -689,6 +796,22 @@
 				grid-template-columns: repeat(6, 1fr);
 			}
 		}
+	
+		#pager { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 12px; align-items: center; justify-content: center; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); font-variant-numeric: tabular-nums; }
+		#pager button { flex: 1; max-width: 240px; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--primary); background: transparent; font-weight: 600; font-size: 1rem; cursor: pointer; }
+		#pager #next-q { background: var(--primary); color: var(--primary-ink); }
+		#pager button:disabled { opacity: .35; cursor: default; }
+		#pager span { min-width: 76px; text-align: center; color: var(--muted); }
+		body.one #pager { display: flex; }
+		body.one .question-block:not(.current) { display: none; }
+		body.one .main-content { padding-bottom: 110px; }
+		body.one #finish-btn2, body.one #bottom-area > .big-btn.secondary { display: none; }
+		.nav-btn.here { outline: 2px solid var(--primary); outline-offset: 1px; }
+		@media (max-width: 600px) {
+			.matching-row { flex-direction: column; align-items: stretch; gap: 6px; }
+			.matching-select { width: 100%; max-width: 100%; min-height: 44px; }
+			.gap-input { font-size: 16px; }
+		}
 	</style>
 </head>
 
@@ -696,10 +819,16 @@
 
 	<div class="topbar">
 		<button class="menu-btn" onclick="toggleMenu()" aria-label="Меню">☰ Меню</button>
+		<button class="menu-btn" id="home-btn" onclick="menuNew()" style="display:none">⌂ На головну</button>
 		<span id="status-bar"></span>
 		<div id="progress"><i id="progress-fill"></i></div>
 	</div>
 	<button class="fab" id="next-btn" onclick="goNext()" style="display:none">Далі ↓</button>
+	<nav id="pager" aria-label="Перехід між питаннями">
+		<button id="prev-q" onclick="show(current - 1)">Назад</button>
+		<span id="pager-pos"></span>
+		<button id="next-q" onclick="nextOne()">Далі</button>
+	</nav>
 	<div class="overlay" id="overlay" onclick="closeMenu()"></div>
 	<aside class="drawer" id="drawer">
 		<div class="drawer-head"><b>Меню</b><button class="close-btn" onclick="closeMenu()" aria-label="Закрити">✕</button></div>
@@ -709,12 +838,13 @@
 				<div id="nav-grid" class="nav-grid"></div>
 				<button class="menu-item danger" id="finish-btn" onclick="closeMenu(); finishTest();">Завершити тест</button>
 			</div>
-			<div class="menu-title">Тести по частинах</div>
+			<div class="menu-title">Тести за типом завдань</div>
 			<div id="parts-list"></div>
 			<div class="menu-title">Інше</div>
-			<button class="menu-item" onclick="menuNew()">Новий тест (вибір тем)</button>
+			<button class="menu-item" onclick="menuNew()">На головну (вибір тем)</button>
 			<button class="menu-item" onclick="menuAll()">Усі питання (<span id="all-count"></span>)</button>
 			<button class="menu-item" id="menu-mistakes" onclick="menuMistakes()">Вчити помилки</button>
+			<button class="menu-item" id="menu-reset" onclick="clearMistakes()">Скинути всі помилки</button>
 		</div>
 	</aside>
 
@@ -727,27 +857,56 @@
 			<div id="bottom-area" style="display:none">
 				<div id="result-summary"></div>
 				<button class="big-btn" id="finish-btn2" onclick="finishTest()">Завершити тест</button>
+				<button class="big-btn secondary" onclick="menuNew()">На головну</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="modal-back" id="modal" style="display:none">
+		<div class="modal" role="dialog" aria-modal="true">
+			<p id="modal-text"></p>
+			<div class="modal-btns">
+				<button class="modal-cancel" id="modal-cancel">Скасувати</button>
+				<button class="modal-ok" id="modal-ok">Так</button>
 			</div>
 		</div>
 	</div>
 
 	<script>
-		const GROUPS = [
-			{ id: 'main1', section: 'Загальні питання', name: '1 рівень' },
-			{ id: 'main2', section: 'Загальні питання', name: '2 рівень' },
-			{ id: 'main3', section: 'Загальні питання', name: '3 рівень' },
-			{ id: 'add2', section: 'Пропуски й співставлення', name: '2 рівень — пропуски' },
-			{ id: 'add3', section: 'Пропуски й співставлення', name: '3 рівень — співставлення' },
-			{ id: 'new1', section: 'Лекції 7–11', name: '1 рівень' },
-			{ id: 'new2', section: 'Лекції 7–11', name: '2 рівень (питання + пропуски)' },
-			{ id: 'new3', section: 'Лекції 7–11', name: '3 рівень (питання + співставлення)' },
-			{ id: 'new4', section: 'Лекції 1–6', name: 'Усі рівні (питання, пропуски, співставлення)' }
+		const TYPES = [
+			{ id: 'single', level: '1', title: '1 рівень — один варіант відповіді', hint: 'Оберіть правильну відповідь із чотирьох' },
+			{ id: 'matching', level: '2', title: '2 рівень — співставлення', hint: 'Підберіть пару до кожного терміна' },
+			{ id: 'gaps', level: '3', title: '3 рівень — вписування', hint: 'Впишіть пропущені слова' }
 		];
 
 		const rawData = [{"group": "main1", "type": "single", "q": "What does semasiology study?", "a": ["The frequency of words in written texts", "The meaning of words and the relations between form and sense", "The rules of combining words into sentences", "The sound structure of words and its changes"], "correct": 1}, {"group": "main1", "type": "single", "q": "Which of the following is a stage of transformational analysis?", "a": ["Etymological tracing", "Segmentation into immediate constituents", "Permutation", "Frequency counting"], "correct": 2}, {"group": "main1", "type": "single", "q": "Which three stages does the inductive method of analysis include?", "a": ["Observation, classification, generalisation", "Classification, permutation, deletion", "Observation, segmentation, replacement", "Generalisation, addition, distribution"], "correct": 0}, {"group": "main1", "type": "single", "q": "What is replacement in transformational analysis?", "a": ["The expansion of the structure of a unit", "The omission of a component of a unit", "The substitution of a component of a unit by another one", "The rearrangement of the components of a unit"], "correct": 2}, {"group": "main1", "type": "single", "q": "What is back-formation?", "a": ["The process of forming a new word by shortening a phrase to its initials", "The process of forming a new word by joining two stems", "The process of forming a new word by adding an affix to a stem", "The process of forming a new word by dropping a supposed affix"], "correct": 3}, {"group": "main1", "type": "single", "q": "From the phonological point of view, a word is characterised by:", "a": ["A changeable set of semantic components", "A fixed sequence of morphemes", "A fixed sequence of syllables and pauses", "A fixed sequence of phonemes"], "correct": 3}, {"group": "main1", "type": "single", "q": "Which phonological features are typical of a word?", "a": ["A fixed position and meaning", "A fixed position and stress", "Variable stress and spelling", "Free word order and rhythm"], "correct": 1}, {"group": "main1", "type": "single", "q": "Which unit is the smallest unit of meaning in the semantic structure of a word?", "a": ["Syllable", "Lexeme", "Phoneme", "Sem"], "correct": 3}, {"group": "main1", "type": "single", "q": "Which branch of linguistics studies the expressive potential of language units?", "a": ["Phonology", "Semasiology", "Morphology", "Stylistics"], "correct": 3}, {"group": "main1", "type": "single", "q": "Which branch of lexicology studies the origin of words and the changes they undergo?", "a": ["Descriptive lexicology", "Historical lexicology", "Comparative lexicology", "General lexicology"], "correct": 1}, {"group": "main1", "type": "single", "q": "Which branch studies the mechanisms of language processes in the human mind?", "a": ["Sociolinguistics", "Psycholinguistics", "Pragmatics", "Phraseology"], "correct": 1}, {"group": "main1", "type": "single", "q": "Which branch of linguistics treats the social aspect of language?", "a": ["Sociolinguistics", "Stylistics", "Semasiology", "Psycholinguistics"], "correct": 0}, {"group": "main1", "type": "single", "q": "Descriptive lexicology studies:", "a": ["The origin of borrowed words only", "The lexical composition of modern languages", "The frequency of words in a corpus", "The historical development of the vocabulary"], "correct": 1}, {"group": "main1", "type": "single", "q": "General lexicology studies:", "a": ["Words and vocabulary irrespective of the peculiarities of any particular language", "The historical development of one given language", "The social variants of the vocabulary of a language", "The peculiarities of the vocabulary of one given language"], "correct": 0}, {"group": "main1", "type": "single", "q": "Historical lexicology studies:", "a": ["The vocabularies of different languages in comparison", "The frequency of words in modern texts", "The lexical composition of the modern language", "The regularities of the historical development of vocabulary"], "correct": 3}, {"group": "main1", "type": "single", "q": "Special lexicology studies:", "a": ["The description of characteristic peculiarities in the vocabulary of a given language", "The comparison of the vocabularies of two languages", "The regularities of the historical development of words", "The general properties of words common to all languages"], "correct": 0}, {"group": "main1", "type": "single", "q": "Statistical analysis in lexicology studies:", "a": ["The position of lexical units in the text", "The origin of lexical units", "The meaning of lexical units", "The frequency of lexical units"], "correct": 3}, {"group": "main1", "type": "single", "q": "Phonemes are units which are:", "a": ["Endowed with a lexical meaning of their own", "Devoid of the meaning of their own", "Able to function as separate words", "Formed by the joining of several morphemes"], "correct": 1}, {"group": "main1", "type": "single", "q": "What is addition in transformational analysis?", "a": ["The expansion of the distributional structure of a unit", "The change of the order of components", "The reduction of the distributional structure of a unit", "The substitution of one component for another"], "correct": 0}, {"group": "main1", "type": "single", "q": "Classification as a stage of the inductive method is:", "a": ["Deductive and random", "Inductive and orderly", "Statistical and quantitative", "Historical and comparative"], "correct": 1}, {"group": "main1", "type": "single", "q": "What is compounding?", "a": ["The shortening of a word by cutting off a syllable", "The addition of an affix to the root of a word", "The joining of two or more stems to form a new unit", "The change of the part of speech without changing the form"], "correct": 2}, {"group": "main1", "type": "single", "q": "Which procedure shows whether one component of a phrase is semantically more essential than the other?", "a": ["Addition", "Deletion", "Permutation", "Replacement"], "correct": 1}, {"group": "main1", "type": "single", "q": "What is distribution?", "a": ["The position which a lexical unit occupies or may occupy in the text", "The substitution of a lexical unit by another unit", "The spread of a lexical unit among the speakers", "The segmentation of a lexical unit into two parts"], "correct": 0}, {"group": "main1", "type": "single", "q": "What is generalisation?", "a": ["The division of the facts into groups", "The substitution of one fact for another", "The collection of the facts of the language", "The formulation of conclusions and rules on the basis of the analysed data"], "correct": 3}, {"group": "main1", "type": "single", "q": "What does shortening mean?", "a": ["The abbreviation or cutting of a word or a phrase", "The interchange of vowels in the root", "The addition of a morpheme to the root", "The joining of two stems into one word"], "correct": 0}, {"group": "main1", "type": "single", "q": "What is the aim of IC analysis?", "a": ["To replace lexical units by their synonyms", "To segment a set of lexical units into two maximally independent sequences", "To count how often lexical units occur in a text", "To trace lexical units back to their sources"], "correct": 1}, {"group": "main1", "type": "single", "q": "What does the term context mean?", "a": ["The position of a word in the dictionary", "The whole text in which a word was used for the first time", "The minimum stretch of speech necessary to determine the meaning of a word", "The set of words with the same root"], "correct": 2}, {"group": "main1", "type": "single", "q": "Which branch of linguistics is concerned with the communicative force of language units?", "a": ["Semasiology", "Pragmatics", "Phonology", "Morphology"], "correct": 1}, {"group": "main1", "type": "single", "q": "Which branch studies the lexico-semantic combinations of words?", "a": ["Etymology", "Phraseology", "Stylistics", "Morphology"], "correct": 1}, {"group": "main1", "type": "single", "q": "Zipf's law is applied for:", "a": ["The distributional method", "The transformational method", "The IC analysis", "The statistical method"], "correct": 3}, {"group": "main1", "type": "single", "q": "What is an ultimate constituent in IC analysis?", "a": ["The last and smallest unit obtained at the end of the segmentation", "The first unit obtained after the first segmentation", "The unit with the highest frequency in the text", "The unit with the widest distribution"], "correct": 0}, {"group": "main1", "type": "single", "q": "Which word-formation process is characterised by two semantic centres?", "a": ["Compounding", "Back-formation", "Affixation", "Conversion"], "correct": 0}, {"group": "main1", "type": "single", "q": "Which word-formation process is characterised by only one semantic centre, the other part being an affix?", "a": ["Blending", "Reduplication", "Compounding", "Derivation"], "correct": 3}, {"group": "main1", "type": "single", "q": "What are reduplicatives?", "a": ["Words formed from the initial letters of a phrase", "Words formed by doubling a stem, with or without a change of a sound", "Words formed by joining the parts of two words", "Words formed by adding two affixes to a root"], "correct": 1}, {"group": "main1", "type": "single", "q": "Which affixes are called productive?", "a": ["Those which occur only in borrowed words", "Those which are used to form new words in the modern language", "Those which are no longer used to form new words", "Those which change only the grammatical form of a word"], "correct": 1}, {"group": "main1", "type": "single", "q": "What are acronyms?", "a": ["Words formed from the initial letters of a phrase and read as a single word", "Words formed by joining the beginning of one word with the end of another", "Words formed from the initial letters of a phrase and read letter by letter", "Words formed by cutting off one or more syllables"], "correct": 0}, {"group": "main1", "type": "single", "q": "Which affixes are called dead?", "a": ["Those which are borrowed from other languages", "Those which are no longer felt as affixes and belong to an archaic stage of the language", "Those which are most frequently used to form new words", "Those which can be inserted into the base of a word"], "correct": 1}, {"group": "main1", "type": "single", "q": "What is sound interchange?", "a": ["The doubling of a sound in the stem", "The interchange of vowels and consonants in the root of a word", "The addition of a sound to the end of a word", "The loss of a sound at the beginning of a word"], "correct": 1}, {"group": "main1", "type": "single", "q": "A lexical unit which consists of two or more stems and functions as one word is called a:", "a": ["Clipping", "Compound", "Blend", "Derivative"], "correct": 1}, {"group": "main1", "type": "single", "q": "Which example illustrates clipping?", "a": ["Unhappy from happy", "NATO from North Atlantic Treaty Organization", "Exam from examination", "Smog from smoke and fog"], "correct": 2}, {"group": "main1", "type": "single", "q": "What is an infix?", "a": ["An affix which is placed before the root of a word", "An affix which changes only the grammatical form of a word", "An affix which is placed after the root of a word", "An affix which can be inserted into the base to create a new word"], "correct": 3}, {"group": "main1", "type": "single", "q": "What is affixation?", "a": ["The process of coining new words by dropping a supposed suffix", "The process of coining new words by joining two stems", "The process of coining new words by shortening a longer word", "The process of coining new words by adding a morpheme to the root"], "correct": 3}, {"group": "main1", "type": "single", "q": "Which process is typically accomplished by taking the beginning of a word and joining it to the end of another word?", "a": ["Clipping", "Conversion", "Compounding", "Blending"], "correct": 3}, {"group": "main1", "type": "single", "q": "What does word formation study?", "a": ["The ways and patterns of combining words into sentences", "The ways and patterns of spelling words", "The ways and patterns of creating new words", "The ways and patterns of pronouncing words"], "correct": 2}, {"group": "main1", "type": "single", "q": "What is comparative lexicology?", "a": ["The study of phonetic changes within a language", "The study of vocabulary across languages", "The study of language policy and planning", "The study of syntax across languages"], "correct": 1}, {"group": "main1", "type": "single", "q": "A separate sound which does not possess meaning is called a:", "a": ["Lexeme", "Sem", "Phoneme", "Morpheme"], "correct": 2}, {"group": "main1", "type": "single", "q": "English is considered to be:", "a": ["An analytic language", "A polysynthetic language", "An agglutinative language", "A synthetic language"], "correct": 0}, {"group": "main1", "type": "single", "q": "All morphemes are subdivided into:", "a": ["Free, bound and semi-bound morphemes", "Native, borrowed and mixed morphemes", "Free, lexical and grammatical morphemes", "Root, derivational and inflexional morphemes"], "correct": 0}, {"group": "main1", "type": "single", "q": "From the etymological point of view, affixes can be classified into:", "a": ["Productive and non-productive", "Native and borrowed", "Living and dead", "Free and bound"], "correct": 1}, {"group": "main1", "type": "single", "q": "What is characteristic of inflexion?", "a": ["It forms a new word with a new root", "It changes the lexical meaning of the word", "It changes the part of speech of the word", "It changes neither the part of speech nor the type of meaning of the word"], "correct": 3}, {"group": "main1", "type": "single", "q": "The morpheme denotes:", "a": ["The smallest unit of the semantic structure of a word", "The smallest meaningful unit of language, the minimum distinctive unit of form and meaning", "The smallest unit of sound which has no meaning", "The largest unit of the sentence"], "correct": 1}, {"group": "main1", "type": "single", "q": "According to one of the oldest criteria, the syntactic one, the word is:", "a": ["The largest unit of the morphological structure", "The smallest unit of meaning in speech", "The smallest independent unit of speech which can stand alone", "The fixed sequence of sounds with a stress"], "correct": 2}, {"group": "main1", "type": "single", "q": "In Ukrainian, postfixes (-ся, -сь) are used to create:", "a": ["Reflexive verbs", "Diminutive nouns", "Comparative adjectives", "Passive nouns"], "correct": 0}, {"group": "main1", "type": "single", "q": "A prefix is an affix which is:", "a": ["Inflexional", "Reduplicative", "Grammatical only", "Derivational"], "correct": 3}, {"group": "main1", "type": "single", "q": "Morphology studies:", "a": ["The system of sounds and the rules of their combination", "The system of meanings and the rules of their change", "The system of categories and rules involved in the formation and the internal structure of words", "The system of texts and the rules of their composition"], "correct": 2}, {"group": "main1", "type": "single", "q": "Which of the following is an acronym?", "a": ["NATO", "EU", "BBC", "FBI"], "correct": 0}, {"group": "main1", "type": "single", "q": "Acronyms are pronounced:", "a": ["As words", "As in the full phrase", "As syllables with equal stress", "As separate letters"], "correct": 0}, {"group": "main1", "type": "single", "q": "EU (ЄС) is read as separate letters. It is therefore:", "a": ["A clipping", "An initialism", "A blend", "An acronym"], "correct": 1}, {"group": "main1", "type": "single", "q": "Smog is an example of:", "a": ["Blending", "Compounding", "Clipping", "Back-formation"], "correct": 0}, {"group": "main1", "type": "single", "q": "What is the difference between abbreviations and acronyms?", "a": ["Abbreviations keep whole words, acronyms keep only syllables", "Abbreviations are read as words, acronyms are read letter by letter", "Abbreviations keep only the first letters read separately, acronyms are read as words", "Abbreviations are formed from two words, acronyms from three or more"], "correct": 2}, {"group": "main1", "type": "single", "q": "Acronyms belong to which type of word formation?", "a": ["Compounding", "Conversion", "Shortening", "Affixation"], "correct": 2}, {"group": "main1", "type": "single", "q": "FBI is an example of:", "a": ["An acronym", "A compound", "An initialism", "A blend"], "correct": 2}, {"group": "main1", "type": "single", "q": "LASER and the Ukrainian ЛАЗЕР illustrate:", "a": ["Calquing and translation", "Borrowing and phonetic adaptation", "Back-formation and conversion", "Blending and clipping"], "correct": 1}, {"group": "main1", "type": "single", "q": "The Ukrainian КПІ corresponds to:", "a": ["An initialism", "An acronym", "A blend", "A clipping"], "correct": 0}, {"group": "main1", "type": "single", "q": "AIDS is an example of:", "a": ["A compound", "A blend", "An acronym", "An initialism"], "correct": 2}, {"group": "main2", "type": "single", "q": "Language is:", "a": ["A system of sounds only", "A set of isolated words", "A collection of written texts", "A system of communication"], "correct": 3}, {"group": "main2", "type": "single", "q": "Language as a system consists of:", "a": ["A written and a spoken corpus", "A lexical and a phonetic text", "A lexical and a grammatical system", "A grammatical and a stylistic dictionary"], "correct": 2}, {"group": "main2", "type": "single", "q": "What is the basic unit of lexicology?", "a": ["The phoneme", "The word", "The text", "The sentence"], "correct": 1}, {"group": "main2", "type": "single", "q": "Which type of lexicology deals with the development of vocabulary through time?", "a": ["Descriptive lexicology", "General lexicology", "Special lexicology", "Historical lexicology"], "correct": 3}, {"group": "main2", "type": "single", "q": "Comparative lexicology is based on the idea that vocabularies of different languages:", "a": ["Can be compared and described", "Cannot be described at all", "Are always identical", "Develop independently of society"], "correct": 0}, {"group": "main2", "type": "single", "q": "Which problems are studied by lexicology?", "a": ["Word-structure and word-formation", "Sentence structure and intonation", "Text composition and genres", "Spelling and punctuation"], "correct": 0}, {"group": "main2", "type": "single", "q": "The term context is used in lexicology to determine:", "a": ["The origin of a word", "The frequency of a word", "The meaning of a word", "The stress of a word"], "correct": 2}, {"group": "main2", "type": "single", "q": "Which unit is the smallest meaningful unit of language?", "a": ["Morpheme", "Sentence", "Phoneme", "Syllable"], "correct": 0}, {"group": "main2", "type": "single", "q": "Semasiology is the branch of linguistics which studies:", "a": ["The origin of words", "The meaning of words", "The sounds of words", "The spelling of words"], "correct": 1}, {"group": "main2", "type": "single", "q": "Pragmatics studies language units in relation to:", "a": ["Their written forms", "Their sound structure", "Their users and the situation of communication", "Their historical sources"], "correct": 2}, {"group": "main2", "type": "single", "q": "Stylistics studies the:", "a": ["Origin of language units", "Frequency of language units", "Sound pattern of language units", "Expressive potential of language units"], "correct": 3}, {"group": "main2", "type": "single", "q": "A group of people who share a language and the norms of its use is called a:", "a": ["Text corpus", "Word group", "Speech community", "Language family"], "correct": 2}, {"group": "main2", "type": "single", "q": "A word is a unity of:", "a": ["Form and content", "Root and affix only", "Stress and intonation", "Sound and spelling"], "correct": 0}, {"group": "main2", "type": "single", "q": "A free morpheme is a morpheme which:", "a": ["Can stand alone as a word", "Occurs only with other morphemes", "Has no lexical meaning", "Is always an affix"], "correct": 0}, {"group": "main2", "type": "single", "q": "A lexical morpheme is a morpheme which:", "a": ["Is always a suffix", "Carries the lexical meaning of the word", "Carries only the grammatical meaning", "Has no meaning of its own"], "correct": 1}, {"group": "main2", "type": "single", "q": "A root morpheme is:", "a": ["The core of the word carrying its main lexical meaning", "An affix placed before the stem", "An affix changing the grammatical form", "A morpheme without any meaning"], "correct": 0}, {"group": "main2", "type": "single", "q": "A derivational morpheme is a morpheme which:", "a": ["Forms new words by changing the meaning or the part of speech", "Always stands alone as a word", "Always carries the root meaning", "Changes only the grammatical form of a word"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which of the following is a component of connotation?", "a": ["Syntactic", "Emotional", "Etymological", "Phonological"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which component of connotation reflects the speaker's approval or disapproval?", "a": ["Evaluative", "Stylistic", "Expressive", "Implicational"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which component of connotation is related to the intensity and imagery of a word?", "a": ["Evaluative", "Emotional", "Stylistic", "Expressive"], "correct": 3}, {"group": "main3", "type": "single", "q": "Which component of connotation shows the word's belonging to a certain register or style?", "a": ["Evaluative", "Stylistic", "Emotional", "Expressive"], "correct": 1}, {"group": "main3", "type": "single", "q": "The implicational component of connotation is:", "a": ["The associations and additional information implied by a word", "The grammatical form of a word", "The historical origin of a word", "The sound form of a word"], "correct": 0}, {"group": "main3", "type": "single", "q": "The transfer of a name based on similarity of shape, colour or function is called:", "a": ["Synecdoche", "Metaphor", "Metonymy", "Euphemism"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which word-formation process creates the verb 'to edit' from the noun 'editor'?", "a": ["Conversion", "Back-formation", "Blending", "Affixation"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which word-formation process creates 'unhappiness' from 'happy'?", "a": ["Back-formation", "Affixation", "Clipping", "Conversion"], "correct": 1}, {"group": "main3", "type": "single", "q": "'Flu' from 'influenza' is an example of:", "a": ["Blending", "Conversion", "Back-formation", "Clipping"], "correct": 3}, {"group": "main3", "type": "single", "q": "'Brunch' from 'breakfast' and 'lunch' is an example of:", "a": ["Conversion", "Clipping", "Blending", "Affixation"], "correct": 2}, {"group": "main3", "type": "single", "q": "UNESCO is an example of:", "a": ["Acronym", "Clipping", "Blending", "Conversion"], "correct": 0}, {"group": "main3", "type": "single", "q": "'To water' from the noun 'water' is an example of:", "a": ["Conversion", "Affixation", "Back-formation", "Clipping"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which is a productive suffix in Modern English?", "a": ["-lock (wedlock)", "-ness (kindness)", "-ock (hillock)", "-th (warmth)"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which suffix is dead and found only in a few historically derived words?", "a": ["-ness (kindness)", "-er (worker)", "-ish (childish)", "-lock (wedlock)"], "correct": 3}, {"group": "main3", "type": "single", "q": "Affixes which are no longer used to form new words are called:", "a": ["Non-productive", "Living", "Free", "Productive"], "correct": 0}, {"group": "main3", "type": "single", "q": "Affixes which are widely used to form new words in the present-day language are called:", "a": ["Living", "Bound", "Dead", "Non-productive"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which morphemes can occur as separate words?", "a": ["Free morphemes", "Bound morphemes", "Dead morphemes", "Semi-bound morphemes"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which morphemes occur only in combination with other morphemes?", "a": ["Lexical morphemes", "Bound morphemes", "Root words", "Free morphemes"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which morphemes function both as affixes and as free morphemes?", "a": ["Free morphemes", "Semi-bound morphemes", "Dead morphemes", "Bound morphemes"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which morphemes carry the lexical meaning of the word?", "a": ["Grammatical morphemes", "Lexical morphemes", "Inflexional morphemes", "Bound morphemes"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which morpheme is the nucleus of the word?", "a": ["Root", "Inflexion", "Suffix", "Prefix"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which morphemes serve to form new words?", "a": ["Inflexional", "Free", "Derivational", "Root"], "correct": 2}, {"group": "main3", "type": "single", "q": "Which morphemes are prefixes and suffixes?", "a": ["Affixational", "Root", "Free", "Lexical"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which method segments a lexical unit into two maximally independent parts?", "a": ["Transformational analysis", "Statistical analysis", "Distributional analysis", "IC analysis"], "correct": 3}, {"group": "main3", "type": "single", "q": "Which method studies the environment in which a lexical unit occurs?", "a": ["IC analysis", "Transformational analysis", "Distributional analysis", "Statistical analysis"], "correct": 2}, {"group": "main3", "type": "single", "q": "Which method restructures a unit to establish its semantic and structural relations?", "a": ["Transformational analysis", "Statistical analysis", "IC analysis", "Distributional analysis"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which transformational procedure changes the order of the components of a unit?", "a": ["Replacement", "Deletion", "Addition", "Permutation"], "correct": 3}, {"group": "main3", "type": "single", "q": "Which transformational procedure substitutes one component of a unit for another?", "a": ["Replacement", "Permutation", "Deletion", "Addition"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which branch of linguistics studies the sound system of a language?", "a": ["Morphology", "Phonology", "Pragmatics", "Semasiology"], "correct": 1}, {"group": "main3", "type": "single", "q": "Which branch of linguistics studies the structure and forms of words?", "a": ["Semasiology", "Pragmatics", "Phonology", "Morphology"], "correct": 3}, {"group": "main3", "type": "single", "q": "Which of the following is NOT closely connected with lexicology?", "a": ["Phonology", "Stylistics", "Sociolinguistics", "Astronomy"], "correct": 3}, {"group": "main3", "type": "single", "q": "Which discipline studies set expressions and idioms?", "a": ["Phraseology", "Phonology", "Stylistics", "Morphology"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which discipline studies the processes of speech production and perception?", "a": ["Sociolinguistics", "Pragmatics", "Psycholinguistics", "Phraseology"], "correct": 2}, {"group": "main3", "type": "single", "q": "Which unit is the basic unit of lexicology?", "a": ["Word", "Sem", "Phoneme", "Morpheme"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which unit is the smallest unit of meaning within the semantic structure of a word?", "a": ["Sem", "Phoneme", "Morpheme", "Word"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which of the following is NOT a type of lexicology?", "a": ["Syntactic lexicology", "General lexicology", "Special lexicology", "Historical lexicology"], "correct": 0}, {"group": "main3", "type": "single", "q": "Which type of lexicology describes the vocabulary of a language at a given period?", "a": ["Comparative lexicology", "Historical lexicology", "General lexicology", "Descriptive lexicology"], "correct": 3}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) is a system of communication, a medium for thought, a vehicle for literary expression, a social institution, a catalyst for nation-building. Since all languages have words and sentences, they must have a (...) and a grammatical system. A (...) is simultaneously a semantic, grammatical, and phonological unit. (...) lexicology deals with the origin of various words, their change and development.", "answers": ["Language", "lexical", "word", "Historical"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) lexicology studies the lexical composition of modern languages. (...) lexicology studies the regularities of historical development of vocabulary. (...) lexicology deals with words and vocabulary irrespective of any particular language, while (...) lexicology describes the characteristic peculiarities in the vocabulary of a given language.", "answers": ["Descriptive", "Historical", "General", "special"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) lexicology is based on the idea that the vocabularies of different languages can be compared and described. Lexicology deals with word-structure and (...). The smallest unit of meaning in the semantic structure of a word is a (...), while a (...) is a separate sound which does not possess meaning.", "answers": ["Comparative", "word-formation", "sem", "phoneme"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "A (...) is the smallest meaningful unit of a language. All morphemes are subdivided into free, (...) and semi-bound morphemes. A (...) morpheme can stand alone as a word. A (...) morpheme is the core of the word and carries its main lexical meaning, whereas a (...) morpheme forms new words.", "answers": ["morpheme", "bound", "free", "root", "derivational"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) is the joining of two or more stems to form a new unit and is characterised by two semantic centres. In (...) the word has only one semantic centre, the other part being an affix. (...) is the process of forming a new word by dropping a supposed affix. (...) is the process of coining a new word by the addition of a morpheme to the root.", "answers": ["Compounding", "derivation", "Back-formation", "Affixation"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) is the process that shortens a word by deleting one or more syllables, for example exam from examination. (...) is accomplished by taking the beginning of one word and joining it to the end of another, for example smog. (...) are words formed from the initial letters of a phrase and read as words, for example NATO. Abbreviations such as FBI, which are read as separate letters, are called (...).", "answers": ["Clipping", "Blending", "Acronyms", "initialisms"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "From the etymological point of view, affixes can be classified into native and (...). Affixes which are still used to form new words are called (...), and those which are no longer used are called (...). An (...) is an affix which can be inserted in the base to create a new word. In Ukrainian, (...) are used to create reflexive verbs.", "answers": ["borrowed", "productive", "non-productive", "infix", "postfixes"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) analysis is used to segment a set of lexical units into two maximally independent sequences, and the last unit obtained is called the (...) constituent. (...) is the position which a lexical unit occupies or may occupy in the text. (...) analysis includes permutation, replacement, addition and deletion. Zipf's law is applied for the (...) method.", "answers": ["IC", "ultimate", "Distribution", "Transformational", "statistical"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) studies the meaning of words. (...) is concerned with the communicative force of language units. (...) studies the expressive potential of language units. (...) treats the social aspect of language, and (...) studies the mechanisms of language processes in the mind.", "answers": ["Semasiology", "Pragmatics", "Stylistics", "Sociolinguistics", "psycholinguistics"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "From the phonological point of view, a word is a fixed sequence of (...). Phonemes are units which are devoid of the (...) of their own. According to one of the oldest, syntactic, criteria the word is the smallest (...) unit of speech. English is an (...) language, and its inflexion does not change either the part of speech or the type of meaning of the word.", "answers": ["phonemes", "meaning", "independent", "analytic"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "The inductive method of analysis includes observation, (...) and generalisation. In transformational analysis, (...) is the rearrangement of the components of a unit, (...) is the substitution of one component for another, and (...) shows whether one component is semantically more essential than the other.", "answers": ["classification", "permutation", "replacement", "deletion"]}, {"group": "add2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) are words formed by doubling a stem, with or without a change of a sound. (...) interchange is the interchange of vowels and consonants in the root, for example foot - feet. The Ukrainian word ЛАЗЕР is an example of (...) and phonetic adaptation of the English acronym LASER.", "answers": ["Reduplicatives", "Sound", "borrowing"]}, {"group": "add3", "type": "matching", "q": "Match the main types of meaning and their meaning:", "left": ["Implicational", "Direct", "Figurative", "Monosemantic"], "right": ["Conveys only one meaning", "Is nominated without context", "Conveys implied information", "Transferred, the metaphorical meaning of the word"], "correct": [2, 1, 3, 0]}, {"group": "add3", "type": "matching", "q": "Match the components of connotation and their meaning:", "left": ["Emotional", "Evaluative", "Expressive", "Stylistic"], "right": ["Shows approval or disapproval", "Adds intensity and imagery to the word", "Shows the word's belonging to a certain register", "Expresses the speaker's feelings"], "correct": [3, 0, 1, 2]}, {"group": "add3", "type": "matching", "q": "Match the types of lexicology and what they study:", "left": ["Descriptive", "Historical", "General", "Special"], "right": ["The regularities of historical development of vocabulary", "The lexical composition of modern languages", "The characteristic peculiarities in the vocabulary of a given language", "Words and vocabulary irrespective of any particular language"], "correct": [1, 0, 3, 2]}, {"group": "add3", "type": "matching", "q": "Match the branches of linguistics and what they study:", "left": ["Phonology", "Morphology", "Semasiology", "Pragmatics"], "right": ["The communicative force of language units", "The meaning of words", "The sound system of a language", "The system of categories and rules of word structure"], "correct": [2, 3, 1, 0]}, {"group": "add3", "type": "matching", "q": "Match the disciplines and what they study:", "left": ["Phraseology", "Psycholinguistics", "Sociolinguistics", "Stylistics"], "right": ["The social aspect of language", "Lexico-semantic combinations of words", "The mechanisms of language processes in the mind", "The expressive potential of language units"], "correct": [1, 2, 0, 3]}, {"group": "add3", "type": "matching", "q": "Match the word-formation processes and their definitions:", "left": ["Compounding", "Affixation", "Back-formation", "Clipping"], "right": ["Dropping a supposed affix to form a new word", "Deleting one or more syllables of a word", "Joining two or more stems to form a new unit", "Adding a morpheme to the root to coin a new word"], "correct": [2, 3, 0, 1]}, {"group": "add3", "type": "matching", "q": "Match the types of shortening and the examples:", "left": ["Blending", "Acronym", "Initialism", "Clipping"], "right": ["NATO", "Exam", "FBI", "Smog"], "correct": [3, 0, 2, 1]}, {"group": "add3", "type": "matching", "q": "Match the types of affixes and their meaning:", "left": ["Productive", "Non-productive", "Dead", "Infix"], "right": ["Inserted in the base to create a new word", "Used to form new words in the modern language", "No longer felt as affixes, belonging to an archaic stage", "No longer used to form new words"], "correct": [1, 3, 2, 0]}, {"group": "add3", "type": "matching", "q": "Match the types of morphemes and their meaning:", "left": ["Free", "Bound", "Semi-bound", "Root"], "right": ["Occurs only in combination with other morphemes", "Functions both as an affix and as a free morpheme", "Can stand alone as a word", "The core of the word carrying its main lexical meaning"], "correct": [2, 0, 1, 3]}, {"group": "add3", "type": "matching", "q": "Match the methods of analysis and their definitions:", "left": ["IC analysis", "Distribution", "Transformational analysis", "Statistical analysis"], "right": ["The position a lexical unit occupies in the text", "The study of the frequency of lexical units", "Rearranging and changing a unit to establish its relations", "Segmenting a unit into two maximally independent sequences"], "correct": [3, 0, 2, 1]}, {"group": "add3", "type": "matching", "q": "Match the transformational procedures and their meaning:", "left": ["Permutation", "Replacement", "Addition", "Deletion"], "right": ["Shows whether a component is semantically more essential", "The rearrangement of the components of a unit", "The substitution of a component by another one", "The expansion of the distributional structure"], "correct": [1, 2, 3, 0]}, {"group": "add3", "type": "matching", "q": "Match the linguistic units and their meaning:", "left": ["Word", "Phoneme", "Morpheme", "Sem"], "right": ["The smallest unit of meaning in the semantic structure of a word", "A separate sound devoid of meaning of its own", "The smallest meaningful unit of a language", "The basic unit of lexicology, a unity of form and content"], "correct": [3, 1, 2, 0]}, {"group": "add3", "type": "matching", "q": "Match the terms of lexicological analysis and their meaning:", "left": ["Observation", "Classification", "Generalisation", "Context"], "right": ["The minimum stretch of speech determining the meaning of a word", "Formulation of conclusions on the basis of the data", "Collecting the facts of the language", "Orderly arrangement of the facts into groups"], "correct": [2, 3, 1, 0]}, {"group": "new1", "type": "single", "q": "What is the principal task of contrastive lexicology of English and Ukrainian?", "a": ["To trace the origin of English words from Old English", "To study similarities and differences in the lexical systems of the two languages", "To count the frequency of words in English and Ukrainian texts", "To compile bilingual dictionaries of the two languages"], "correct": 1}, {"group": "new1", "type": "single", "q": "At which three levels can contrastive analysis be carried out?", "a": ["Phonetics, morphology, syntax", "Semantics, pragmatics, stylistics", "Lexis, stylistics, discourse", "Phonology, grammar, vocabulary"], "correct": 3}, {"group": "new1", "type": "single", "q": "Correlated polysemous words of different languages are, as a rule:", "a": ["Not co-extensive", "Fully co-extensive", "Identical in collocability", "Monosemantic in one of the languages"], "correct": 0}, {"group": "new1", "type": "single", "q": "Syntagmatic relations between words are based on:", "a": ["The origin of the words", "The interdependence of words within the vocabulary", "The linear character of speech and the influence of context", "The similarity of the sound forms of the words"], "correct": 2}, {"group": "new1", "type": "single", "q": "Onomasiology studies:", "a": ["The classification of changes in the signification of words", "The principles of signification of things and notions by lexical means of a language", "The sound form of words", "The rules for combining words into sentences"], "correct": 1}, {"group": "new1", "type": "single", "q": "In componential analysis the smallest units of meaning are:", "a": ["Sememes (semes)", "Phonemes", "Morphemes", "Lexemes"], "correct": 0}, {"group": "new1", "type": "single", "q": "Which of the following spellings is typical of American English?", "a": ["colour", "theatre", "catalogue", "center"], "correct": 3}, {"group": "new1", "type": "single", "q": "L. Bloomfield defined the word as:", "a": ["A minimum sentence", "A sound-symbol denoting something spoken about", "A minimum free form", "The linguistic equivalent of a separate image"], "correct": 2}, {"group": "new1", "type": "single", "q": "Lexical morphemes (girl, tiger, play, blog) form:", "a": ["An open class of morphemes", "A closed class of morphemes", "A class of bound morphemes", "A class of inflectional morphemes"], "correct": 0}, {"group": "new1", "type": "single", "q": "How many inflectional affixes (all of them suffixes) are there in English?", "a": ["Three", "Seven", "Twelve", "Several dozens"], "correct": 1}, {"group": "new1", "type": "single", "q": "Which of the following is a main way of word-building in modern English?", "a": ["Blending", "Back-formation", "Sound interchange", "Conversion"], "correct": 3}, {"group": "new1", "type": "single", "q": "Which compound is exocentric, i.e. has no semantic centre?", "a": ["Sunbeam", "Newspaper", "Scarecrow", "Daybreak"], "correct": 2}, {"group": "new1", "type": "single", "q": "The independent word colours (= flags), formed from the plural of colour, illustrates:", "a": ["Lexicalization of a grammatical form", "Back-formation", "Conversion", "Reduplication"], "correct": 0}, {"group": "new1", "type": "single", "q": "The pair conflict (n.) – to conflict (v.) is an example of:", "a": ["Sound interchange", "Stress interchange", "Zero suffixation", "Lexicalization"], "correct": 1}, {"group": "new1", "type": "single", "q": "Seesaw, flip-flop and ping-pong are reduplicatives which mainly suggest:", "a": ["Imitation of sounds", "Disparagement", "Alternating movements", "Intensification"], "correct": 2}, {"group": "new1", "type": "single", "q": "The basic referential triangle of meaning distinguishes:", "a": ["Phoneme, morpheme, word", "Root, stem, affix", "Denotatum, connotatum, implicatum", "Sound form, concept, referent"], "correct": 3}, {"group": "new1", "type": "single", "q": "Metonymy is a semantic change based on:", "a": ["Contiguity", "Similarity", "Opposition", "Negation"], "correct": 0}, {"group": "new1", "type": "single", "q": "Litotes makes a statement less categorical, for example through:", "a": ["Exaggeration", "The use of a more intense word", "Negation of the opposite notion (not bad)", "The use of a borrowed word"], "correct": 2}, {"group": "new1", "type": "single", "q": "Which expression is an example of irony?", "a": ["no coward", "a pretty mess", "the deceased", "foot of the mountain"], "correct": 1}, {"group": "new1", "type": "single", "q": "A euphemism is used to:", "a": ["Intensify emotional expression", "Imitate sounds", "Ridicule the listener", "Replace a taboo or unpleasant name by a mild one"], "correct": 3}, {"group": "new1", "type": "single", "q": "Synonyms have:", "a": ["At least one common and at least one differentiating semantic component", "Identical meaning in all contexts", "The same sound form and different meanings", "Opposite meanings in the same context"], "correct": 0}, {"group": "new1", "type": "single", "q": "Words with different spelling and meaning but the same sound form are called:", "a": ["Homographs", "Homophones", "Homonyms proper", "Synonyms"], "correct": 1}, {"group": "new1", "type": "single", "q": "Lead [li:d] – lead [led] and tear [tɪə] – tear [teə] are examples of:", "a": ["Homophones", "Homonyms proper", "Homographs", "Synonyms"], "correct": 2}, {"group": "new1", "type": "single", "q": "Varieties of a language according to region are called:", "a": ["Sociolects", "Registers", "Jargons", "Dialects"], "correct": 3}, {"group": "new1", "type": "single", "q": "The five major types of varieties of a language are: region, social group, field of discourse, attitude and:", "a": ["Medium", "Genre", "Age", "Topic"], "correct": 0}, {"group": "new1", "type": "single", "q": "Slang differs from jargon in that slang:", "a": ["Is used only in written texts", "Is always vulgar or obscene", "Marks group membership and excludes outsiders", "Is the technical vocabulary of a profession"], "correct": 2}, {"group": "new1", "type": "single", "q": "Phraseological fusions (e.g. пекти раків) are word combinations whose meaning:", "a": ["Is partially motivated by their components", "Cannot be deduced from the meaning of their components", "Is concretized by one independent component", "Is the sum of the meanings of their components"], "correct": 1}, {"group": "new1", "type": "single", "q": "The first unilingual English dictionary (1604) was compiled by:", "a": ["Samuel Johnson", "Nathaniel Bailey", "Noah Webster", "Robert Cawdrey"], "correct": 3}, {"group": "new2", "type": "single", "q": "The question “What did you mean by X?” illustrates meaning as:", "a": ["A dyadic relation studied in semantics", "A property of an expression independent of the speaker", "A triadic relation studied in pragmatics", "A relation between a sound form and a concept"], "correct": 2}, {"group": "new2", "type": "single", "q": "The Ukrainian pairs імення – ймення and іти – йти are examples of:", "a": ["Phonetic synonyms (doublets)", "Homophones", "Lexicalized plurals", "Dialect words"], "correct": 0}, {"group": "new2", "type": "single", "q": "Zipf’s second formula states that the number of meanings of a polysemantic word is proportional to:", "a": ["Its length", "The number of its morphemes", "Its age in the language", "The square root of its relative frequency"], "correct": 3}, {"group": "new2", "type": "single", "q": "Which property distinguishes inflectional affixes from derivational ones?", "a": ["Inflectional affixes are always prefixes", "Derivational affixes combine with a stem before inflectional affixes do", "Inflectional affixes apply only to restricted classes of stems", "Derivational affixes never change the part of speech"], "correct": 1}, {"group": "new2", "type": "single", "q": "In the word blackened the past tense affix -ed is added to:", "a": ["The root black only", "A zero stem", "The verbal stem blacken", "The free morpheme -en"], "correct": 2}, {"group": "new2", "type": "single", "q": "The poor and the unemployed illustrate:", "a": ["Morphological-syntactic word-building", "Lexico-syntactic word-building", "Back-formation", "Affixation"], "correct": 0}, {"group": "new2", "type": "single", "q": "Forget-me-not and merry-go-round were formed by:", "a": ["Affixation", "Blending", "Reduplication", "Lexico-syntactic word-building (isolation from free word-combinations)"], "correct": 3}, {"group": "new2", "type": "single", "q": "The phrases “PIN number” and “ATM machine” show that:", "a": ["Acronyms are always read as separate letters", "Speakers often do not think of the component meanings of an acronym", "Acronyms can be formed only from three words", "Acronyms are always written in lower case"], "correct": 1}, {"group": "new2", "type": "single", "q": "Foot of the mountain and голова колони are metaphors based on the similarity of:", "a": ["Position", "Sound", "Movement", "Function"], "correct": 0}, {"group": "new2", "type": "single", "q": "Which member usually acts as the dominant word of a synonymic row?", "a": ["The longest one", "The most emotionally coloured one", "The most frequently used and least emotionally coloured one", "The oldest one"], "correct": 2}, {"group": "new2", "type": "single", "q": "Enormous, immense, huge, colossal, mammoth form a row of:", "a": ["Ideographic synonyms", "Semantic-stylistic synonyms", "Phonetic synonyms", "Purely stylistic synonyms"], "correct": 1}, {"group": "new2", "type": "single", "q": "The homonyms write – right – rite, all pronounced [rait], arose through:", "a": ["Disintegration of polysemy only", "Metonymic transfer", "Conversion", "Borrowing accompanied by convergent development of sound form"], "correct": 3}, {"group": "new3", "type": "single", "q": "In Arnold’s sentence “The playwright on my right thinks it right that some conventional rite should symbolize the right of every man to write as he pleases” the sound form [rait] occurs:", "a": ["Four times", "Six times", "Five times", "Three times"], "correct": 1}, {"group": "new3", "type": "single", "q": "Which criterion identifies case (a case of measles) and case (a large box), from Latin cadere and capere, as homonyms?", "a": ["Different spelling", "Different parts of speech", "Different frequency", "Different origin with converging sound form"], "correct": 3}, {"group": "new3", "type": "single", "q": "Match (for striking a light) and match (a sports competition) are treated as homonyms because:", "a": ["There is no connection between their lexical meanings", "They belong to different parts of speech", "They are spelled differently", "One of them is a clipping"], "correct": 0}, {"group": "new3", "type": "single", "q": "In the IC analysis of ungentlemanly the first cut separates:", "a": ["gent- and -leman", "gentle and man", "un- and gentlemanly", "gentleman and -ly"], "correct": 2}, {"group": "new3", "type": "single", "q": "Which component of meaning of the missing word is identified distributionally in “The boy ___ home”?", "a": ["Stylistic", "Emotional", "Etymological", "Part-of-speech"], "correct": 3}, {"group": "new3", "type": "single", "q": "Red flowers can be reduced to flowers, but red tape cannot be reduced to tape. Which procedure shows this?", "a": ["Addition", "Deletion", "Permutation", "Replacement"], "correct": 1}, {"group": "new3", "type": "single", "q": "Adding the group in Moscow to John is happy and John is tall helps to classify adjectives into those denoting:", "a": ["Inherent and non-inherent qualities", "Positive and negative qualities", "Native and borrowed adjectives", "Productive and non-productive adjectives"], "correct": 0}, {"group": "new3", "type": "single", "q": "In he will make a bad mistake and he will make a good teacher, make can be replaced by become only in the second sentence. This shows that:", "a": ["The sentences have the same meaning", "The verbs are homophones", "Distributionally identical structures differ in meaning", "The second sentence is ungrammatical"], "correct": 2}, {"group": "new3", "type": "single", "q": "Which example illustrates metonymy?", "a": ["bookworm", "he drank a cup", "leg of the chair", "foot of the mountain"], "correct": 1}, {"group": "new3", "type": "single", "q": "Which British – American pair is given in the lecture?", "a": ["lorry – elevator", "lift – truck", "flat – subway", "flat – apartment"], "correct": 3}, {"group": "new3", "type": "single", "q": "Which verbs were formed in American English by back-formation?", "a": ["to enthuse (from enthusiasm), to commute (from commutation ticket)", "to ready up, to category", "to protest, to battle", "to burn, to learn"], "correct": 0}, {"group": "new3", "type": "single", "q": "The Concise Oxford Dictionary gives two entries for hound (a noun and a verb), whereas Chambers’s gives one. This illustrates the lexicographic problem of:", "a": ["Separateness of words", "Frequency of words", "Sameness of words (homonymy versus polysemy)", "Definition by synonyms"], "correct": 2}, {"group": "new2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) relations are based on the linear character of speech, whereas (...) relations concern the interdependence of elements within words and of words within the vocabulary. (...) is the study of the principles of signification of things by lexical means, and (...) deals with meaning as a triadic relation.", "answers": ["Syntagmatic", "paradigmatic", "Onomasiology", "pragmatics"]}, {"group": "new2", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) are words with the same sound form and the same spelling. (...) have a different spelling but the same sound form. (...) have the same spelling but different pronunciation. One source of homonymy is the (...) of polysemy, as in flour and flower.", "answers": ["Homonyms proper", "Homophones", "Homographs", "disintegration"]}, {"group": "new2", "type": "gaps", "q": "Заповніть пропуски:", "text": "Varieties of a language according to region are called (...). The other major types are social group, field of discourse, medium and (...). The technical vocabulary of a profession is (...), while (...) works as a secret language of a social group. The words thou and ye are (...).", "answers": ["dialects", "attitude", "jargon", "slang", "archaisms"]}, {"group": "new2", "type": "gaps", "q": "Заповніть пропуски:", "text": "In Ukrainian linguistics phraseological units are classified after V. Vinogradov into phraseological (...), (...) and (...). A phraseological unit is characterised by sense (...).", "answers": ["fusions", "unities", "combinations", "indivisibility"]}, {"group": "new2", "type": "gaps", "q": "Заповніть пропуски:", "text": "The first unilingual English dictionary appeared in (...) and was compiled by Robert (...). The first big explanatory dictionary was published in (...) by Samuel (...). Noah (...) is considered the father of American lexicography.", "answers": ["1604", "Cawdrey", "1755", "Johnson", "Webster"]}, {"group": "new2", "type": "gaps", "q": "Заповніть пропуски:", "text": "AE -or corresponds to BE (...), as in color – colour. AE center corresponds to BE (...), AE defense to BE (...). AE fall means BE (...), and AE truck means BE (...).", "answers": ["-our", "centre (-re)", "defence (-ce)", "autumn", "lorry"]}, {"group": "new3", "type": "matching", "q": "Match the types of related words and their examples or definitions:", "left": ["Homonyms proper", "Homophones", "Homographs", "Antonymy"], "right": ["rain – reign", "Words with contrary or contradictory meanings", "bow (a weapon) – bow (a knot)", "tear [tɪə] – tear [teə]"], "correct": [2, 0, 3, 1]}, {"group": "new3", "type": "matching", "q": "Match the types of synonyms and their examples:", "left": ["Ideographic synonyms", "Stylistic synonyms (all coloured, differing in intensity)", "Semantic-stylistic synonyms", "Native – French – Latin triple"], "right": ["enormous, immense, colossal, mammoth", "to ask – to question – to interrogate", "border, margin, verge, edge", "beg, entreat, beseech, implore"], "correct": [2, 3, 0, 1]}, {"group": "new3", "type": "matching", "q": "Match the types of word combinations and their characteristics:", "left": ["Phraseological fusion", "Phraseological unity", "Phraseological combination", "Quasi-idiomatic combination"], "right": ["One component keeps an independent meaning (брати гору)", "Indivisible, but partially motivated by its components (закинути вудку)", "Sense is not the sum of the components but keeps a feature of the free phrase (Miss Street is my right hand)", "Meaning cannot be deduced from the components (пекти раків)"], "correct": [3, 1, 0, 2]}, {"group": "new3", "type": "matching", "q": "Match the lexicographers and their works:", "left": ["R. Cawdrey", "N. Bailey", "S. Johnson", "N. Webster"], "right": ["The American Dictionary of the English Language (1828)", "The first unilingual English dictionary (1604)", "Universal Etymological English Dictionary (1721), the first to include pronunciation and etymology", "The 1755 dictionary which illustrated meanings by examples from the best writers"], "correct": [1, 2, 3, 0]}, {"group": "new3", "type": "matching", "q": "Match the American spellings and the British ones:", "left": ["color", "center", "defense", "program"], "right": ["defence", "programme", "colour", "centre"], "correct": [2, 3, 0, 1]}, {"group": "new4", "type": "single", "q": "Untranslatable words such as sophisticated and efficient show that:", "a": ["The notions they denote do not exist in Ukrainian", "The lack of a word-for-word equivalent does not mean the lack of what the word denotes", "English vocabulary is richer than Ukrainian", "Such words cannot be conveyed by any means"], "correct": 1}, {"group": "new4", "type": "single", "q": "The English phrase new potatoes corresponds to the Ukrainian:", "a": ["нова картопля", "свіжа картопля", "рання картопля", "молода картопля"], "correct": 3}, {"group": "new4", "type": "single", "q": "Contrastive lexicology serves the needs of:", "a": ["Translation, lexicography, terminology and foreign language teaching", "Phonetics only", "Literary criticism only", "The history of language only"], "correct": 0}, {"group": "new4", "type": "single", "q": "Ben [ben] and ban [bæn] form a minimal pair because:", "a": ["The two vowels contrast in Ukrainian as well", "The words are homophones", "The difference between [e] and [æ] is distinctive in English but not in Ukrainian", "The words differ in stress only"], "correct": 2}, {"group": "new4", "type": "single", "q": "Which pair of words differs in the position of stress?", "a": ["export (n.) – export (v.)", "blog – block", "nest – sent", "bit – beet"], "correct": 0}, {"group": "new4", "type": "single", "q": "Plural forms can create special lexical meanings, as in:", "a": ["book – books", "table – tables", "damage – damages (compensation)", "dog – dogs"], "correct": 2}, {"group": "new4", "type": "single", "q": "In He jumped ten pages of the book the verb jump is:", "a": ["Intransitive", "Transitive", "A link verb", "Modal"], "correct": 1}, {"group": "new4", "type": "single", "q": "The appearance of CD-ROM, e-mail and SMS shows that:", "a": ["Vocabulary is independent of society", "New words appear only through affixation", "Technical terms never enter the general vocabulary", "The word stock reacts directly to changes in social life"], "correct": 3}, {"group": "new4", "type": "single", "q": "Derived nouns in -er may have:", "a": ["Only verbal stems", "Adjectival or adverbial stems", "Verbal or noun stems", "Only adverbial stems"], "correct": 2}, {"group": "new4", "type": "single", "q": "Which statement about IC analysis is true?", "a": ["Combinations of units are structured into hierarchical sets of binary constructions", "A word is cut into three parts at once", "Ultimate constituents are always whole words", "Only compound words can be analysed"], "correct": 0}, {"group": "new4", "type": "single", "q": "Which semantic component differentiates woman from girl?", "a": ["Human", "Female", "Not an animal", "Adult (as opposed to young)"], "correct": 3}, {"group": "new4", "type": "single", "q": "The statistical approach is especially helpful when:", "a": ["Few data are available", "There are large masses of data to analyse", "Only one observation exists", "Exact details matter most"], "correct": 1}, {"group": "new4", "type": "single", "q": "Form words (службові та допоміжні) take on the average about:", "a": ["10% of a text", "33% of a text", "75% of a text", "5% of a text"], "correct": 1}, {"group": "new4", "type": "single", "q": "In telephone conversations the most frequent word is:", "a": ["the", "and", "you", "I"], "correct": 3}, {"group": "new4", "type": "single", "q": "Henry Sweet defined the word as:", "a": ["A minimum sentence", "A minimum free form", "A sound-symbol", "A sign of a notion"], "correct": 0}, {"group": "new4", "type": "single", "q": "Meillet’s definition (a particular meaning + a particular group of sounds + a particular grammatical employment) does not distinguish words from word-combinations because:", "a": ["It ignores the sound form", "It ignores meaning", "Both трава and зелена трава satisfy it", "It applies only to Ukrainian"], "correct": 2}, {"group": "new4", "type": "single", "q": "Who held that the notion of the word is not compatible with the idea of a concrete language unit?", "a": ["F. de Saussure", "L. Bloomfield", "H. Sweet", "A. Meillet"], "correct": 0}, {"group": "new4", "type": "single", "q": "Functional morphemes (and, near, the, but) form:", "a": ["An open class", "A class of bound morphemes", "A closed class", "A class of derivational morphemes"], "correct": 2}, {"group": "new4", "type": "single", "q": "In Bloomfield’s classification door-knob is:", "a": ["A derived secondary word", "A compound word containing more than one free form", "A derived primary word", "A morpheme-word"], "correct": 1}, {"group": "new4", "type": "single", "q": "Re-ceive, de-ceive and con-tain are, according to Bloomfield:", "a": ["Compound words", "Derived secondary words", "Morpheme-words", "Derived primary words (more than one bound form)"], "correct": 3}, {"group": "new4", "type": "single", "q": "-man in seaman and tele- in telephone are sometimes called:", "a": ["Infixes", "Postfixes", "Semi-affixes", "Inflections"], "correct": 2}, {"group": "new4", "type": "single", "q": "Bound root morphemes (мандр-и, мандр-ув-ати) are especially characteristic of:", "a": ["Ukrainian", "English", "Both languages equally", "Neither language"], "correct": 0}, {"group": "new4", "type": "single", "q": "In Ukrainian the infixes connecting two roots are the vowels:", "a": ["а, у", "і, и", "я, ю", "о, е"], "correct": 3}, {"group": "new4", "type": "single", "q": "Ukrainian derivational prefixes, unlike suffixes:", "a": ["Always change the part of speech", "Are added to the whole word and cannot transform it into another part of speech", "Are inserted inside the root", "Create reflexive verbs"], "correct": 1}, {"group": "new4", "type": "single", "q": "What does вікно – вікон (genitive plural) illustrate?", "a": ["A derivational suffix", "A zero affix carrying grammatical meaning", "A postfix", "Lexicalization"], "correct": 1}, {"group": "new4", "type": "single", "q": "The Ukrainian infinitive suffix -ти and the past tense suffix -л- are:", "a": ["Used to create new words", "Used to change the part of speech", "Found only in compounds", "Form-creating suffixes that build forms of the same word"], "correct": 3}, {"group": "new4", "type": "single", "q": "The Ukrainian word лісостеп belongs to:", "a": ["Compound words made by combining two stems with an infix", "Words consisting of a root and a suffix", "Words consisting of a root and an ending", "Words consisting of a root and a prefix"], "correct": 0}, {"group": "new4", "type": "single", "q": "Blackboard and blackmail show that the meaning of a compound is often:", "a": ["The sum of the meanings of its elements", "Identical to the corresponding syntactic group", "Idiomatic", "Impossible to describe"], "correct": 2}, {"group": "new4", "type": "single", "q": "Which statement about prefixes and suffixes is true?", "a": ["Prefixes mainly modify the meaning, suffixes mainly change the word class", "Prefixes mainly change the word class, suffixes the meaning", "Both only change the grammatical form", "Both only change the stress"], "correct": 0}, {"group": "new4", "type": "single", "q": "Abso-Bleedin’-Lutely illustrates the use of:", "a": ["A prefix", "A suffix", "An infix", "A postfix"], "correct": 2}, {"group": "new4", "type": "single", "q": "English compounds, with few exceptions, usually comprise:", "a": ["Three or more stems", "Two stems", "Only adjectival stems", "Only verbal stems"], "correct": 1}, {"group": "new4", "type": "single", "q": "Ukrainian хата-лабораторія and салон-перукарня are examples of:", "a": ["Stem-combining with interfixes", "Suffixation", "Conversion", "Word-combining (juxtaposition)"], "correct": 3}, {"group": "new4", "type": "single", "q": "Handshake and birth-control belong to noun compounds of the type:", "a": ["Subject + action", "Action + adverbial", "Object + action", "Adjective + noun"], "correct": 2}, {"group": "new4", "type": "single", "q": "Ukrainian батько-мати, руки-ноги, хліб-сіль are classified as:", "a": ["Semantic unities", "Synonymic unities", "Appositional unities", "Lexicalized plurals"], "correct": 0}, {"group": "new4", "type": "single", "q": "Higgledy-piggledy, wishy-washy and shilly-shally are used mainly:", "a": ["To imitate sounds", "To suggest alternating movements", "To intensify", "To disparage by suggesting instability, nonsense or insincerity"], "correct": 3}, {"group": "new4", "type": "single", "q": "In phone (from telephone) and plane (from aeroplane) the clipping:", "a": ["Discards the final part", "Discards the initial part", "Discards both ends", "Discards the middle"], "correct": 1}, {"group": "new4", "type": "single", "q": "Sound interchange (food – to feed, blood – to bleed) is:", "a": ["A productive means of word-formation", "A type of conversion", "A type of reduplication", "Non-productive and offers no model for new words"], "correct": 3}, {"group": "new4", "type": "single", "q": "Conversion is explained by:", "a": ["The analytical structure of English and the simplicity of its paradigms", "The rich inflexion of English", "The large number of English suffixes", "The influence of Ukrainian"], "correct": 0}, {"group": "new4", "type": "single", "q": "Ukrainian зрубати – зруб is explained by some linguists as:", "a": ["Prefixation", "Blending", "Zero-suffixation", "Reduplication"], "correct": 2}, {"group": "new4", "type": "single", "q": "The referential approach defines meaning as:", "a": ["The situation in which the word is uttered", "The relation between the object or notion named and the name itself", "A set of sememes", "The stylistic colouring of a word"], "correct": 1}, {"group": "new4", "type": "single", "q": "Slim, scrawny and svelte have related denotational meanings but differ in:", "a": ["Part of speech", "Sound form", "Denotation", "Connotation"], "correct": 3}, {"group": "new4", "type": "single", "q": "Synesthetic metaphors such as soft voice and солодкий голос are based on:", "a": ["Similarity of form", "Similarity of sound", "The interrelation of different types of sense perception", "Contiguity"], "correct": 2}, {"group": "new4", "type": "single", "q": "Addressing a stranger as друже or брате is a metaphor based on:", "a": ["A similarity existing only in the speaker’s imagination", "Contiguity", "Similarity of form", "Similarity of sound"], "correct": 0}, {"group": "new4", "type": "single", "q": "Silver (= coin) and glass (= articles made of glass) illustrate metonymy of the type:", "a": ["The container for the thing contained", "The object for an activity", "The material for the thing made of it", "The object for what is on it"], "correct": 2}, {"group": "new4", "type": "single", "q": "Litotes without negation (I could do with a cup of coffee) is:", "a": ["Characteristic of Ukrainian", "Characteristic of both languages", "Not characteristic of English", "Not characteristic of Ukrainian"], "correct": 3}, {"group": "new4", "type": "single", "q": "Monosemantic words are mainly:", "a": ["Scientific terms", "Colloquial words", "Phrasal verbs", "Borrowings from French"], "correct": 0}, {"group": "new4", "type": "gaps", "q": "Заповніть пропуски:", "text": "Correlated polysemous words of different languages are not (...). Contrastive analysis can be carried out at three levels: phonology, grammar and (...). Sounds that are distinctive in one language are not necessarily (...) in another.", "answers": ["co-extensive", "vocabulary", "distinctive"]}, {"group": "new4", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) analysis proceeds from the assumption that the smallest units of meaning are semes. The best known result in statistical linguistics is (...) law. In writing the most frequent word is (...), in telephone conversations it is (...).", "answers": ["Componential", "Zipf’s", "the", "I"]}, {"group": "new4", "type": "gaps", "q": "Заповніть пропуски:", "text": "H. Sweet defined the word as a minimum (...), and L. Bloomfield as a minimum (...) form. Morphemes that function both as affixes and as free morphemes are (...). Lexical morphemes form an (...) class and functional morphemes a (...) class.", "answers": ["sentence", "free", "semi-bound", "open", "closed"]}, {"group": "new4", "type": "gaps", "q": "Заповніть пропуски:", "text": "(...) is a characteristic feature of English word-building, also called functional shift or zero derivation. The meaning of blackmail is (...). The basic (...) triangle consists of sound form, concept and referent. Litotes is based on the (...) of the opposite notion.", "answers": ["Conversion", "idiomatic", "referential", "negation"]}, {"group": "new4", "type": "matching", "q": "Match the Bloomfield classes of words and their examples:", "left": ["Compound words", "Derived secondary words", "Derived primary words", "Morpheme-words"], "right": ["re-ceive, de-ceive, con-tain", "man, boy, cut, run", "door-knob, wild-animal-tamer", "boyish, old-maidish"], "correct": [2, 3, 0, 1]}, {"group": "new4", "type": "matching", "q": "Match the Ukrainian affixes and their functions:", "left": ["Postfixes", "Infixes", "Endings (flections)", "Form-creating suffixes"], "right": ["Build forms of the same word, e.g. the infinitive -ти", "Create reflexive verbs", "Connect two or more roots (о, е)", "Express the connection of words in word-combinations and sentences"], "correct": [1, 2, 3, 0]}, {"group": "new4", "type": "matching", "q": "Match the types of semantic change and their descriptions:", "left": ["Metaphor", "Metonymy", "Litotes", "Irony"], "right": ["A positive word is used to denote the opposite (a pretty mess)", "Transfer based on similarity (leg of the chair)", "Transfer based on contiguity (drank a cup)", "A statement weakened by the negation of the opposite (not bad)"], "correct": [1, 2, 3, 0]}];
 
+		/* рівень визначається типом завдання; великі рівні діляться на частини до 40 завдань */
+		(function assignParts() {
+			TYPES.forEach(t => {
+				const arr = rawData.filter(d => d.type === t.id);
+				const k = Math.ceil(arr.length / 40);
+				arr.forEach((d, i) => { d.level = t.level; d.part = k > 1 ? Math.floor(i * k / arr.length) + 1 : 0; d.key = d.type + '|' + d.level + '|' + d.part; });
+			});
+		})();
+
+		function cellsFor(typeId) {
+			const cells = [];
+			rawData.filter(d => d.type === typeId).forEach(d => {
+				let c = cells.find(x => x.key === d.key);
+				if (!c) {
+					c = { key: d.key, label: `${d.level} рівень` + (d.part ? ` (${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][d.part - 1]})` : ''), n: 0 };
+					cells.push(c);
+				}
+				c.n++;
+			});
+			cells.sort((a, b) => a.key.localeCompare(b.key));
+			return cells;
+		}
+
 		let quizData = [];
 		let finished = false;
+		let current = 0, autoNext = false, autoTimer;
 		let mode = 'practice';
 
 		/* стабільний ідентифікатор питання (для списку помилок) */
@@ -762,11 +921,23 @@
 
 		/* помилки зберігаються в браузері (на цьому пристрої) */
 		const LS_KEY = 'lex_mistakes_v1';
+		const lsOk = (function () {
+			try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return true; } catch (e) { return false; }
+		})();
+		let memMistakes = [];
 		function loadMistakes() {
-			try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { return []; }
+			if (lsOk) {
+				try {
+					const v = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+					if (Array.isArray(v)) return v;
+				} catch (e) { }
+				return [];
+			}
+			return memMistakes.slice();
 		}
 		function saveMistakes(arr) {
-			try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch (e) { }
+			memMistakes = arr.slice();
+			if (lsOk) { try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch (e) { } }
 		}
 		function recordResult(item, ok) {
 			const s = new Set(loadMistakes());
@@ -790,11 +961,6 @@
 			return array;
 		}
 
-		function groupLabel(id) {
-			const g = GROUPS.find(x => x.id === id);
-			return g.section + ' · ' + g.name;
-		}
-
 		/* ---------- меню ---------- */
 		let lastMode = 'practice';
 
@@ -816,17 +982,22 @@
 			document.getElementById('finish-btn').disabled = false;
 			document.getElementById('finish-btn2').disabled = false;
 			document.getElementById('next-btn').style.display = active ? 'block' : 'none';
-			if (!active) { quizData = []; document.getElementById('status-bar').textContent = ''; setProgress(0); }
+			document.getElementById('home-btn').style.display = active ? 'inline-block' : 'none';
+			if (!active) { document.body.classList.remove('one'); clearTimeout(autoTimer); quizData = []; document.getElementById('status-bar').textContent = ''; setProgress(0); }
 			updateMistakesBtn();
 		}
 
 		function renderParts() {
 			document.getElementById('all-count').textContent = rawData.length;
-			let html = '', last = '';
-			GROUPS.forEach(g => {
-				if (g.section !== last) { html += `<div class="menu-sub">${esc(g.section)}</div>`; last = g.section; }
-				const n = rawData.filter(d => d.group === g.id).length;
-				html += `<button class="menu-item" onclick="menuPart('${g.id}')">${esc(g.name)} <span class="cnt">(${n})</span></button>`;
+			let html = '';
+			TYPES.forEach(t => {
+				const items = rawData.filter(d => d.type === t.id);
+				html += `<div class="menu-sub"><b>${t.title}</b></div><div class="menu-chips">`;
+				html += `<button class="chip" onclick="menuPart('${t.id}','*')">Усі <span class="cnt">(${items.length})</span></button>`;
+				cellsFor(t.id).forEach(c => {
+					html += `<button class="chip" onclick="menuPart('${t.id}','${c.key}')">${c.label} <span class="cnt">(${c.n})</span></button>`;
+				});
+				html += '</div>';
 			});
 			document.getElementById('parts-list').innerHTML = html;
 		}
@@ -836,32 +1007,49 @@
 			const b = document.getElementById('menu-mistakes');
 			b.textContent = `Вчити помилки (${n})`;
 			b.disabled = n === 0;
+			const r = document.getElementById('menu-reset');
+			r.textContent = `Скинути всі помилки (${n})`;
+			r.disabled = n === 0;
+		}
+
+		/* власне вікно підтвердження (стандартні confirm/alert у багатьох браузерах заблоковані) */
+		function askConfirm(text, okLabel, onOk, cancelLabel) {
+			const m = document.getElementById('modal');
+			const ok = document.getElementById('modal-ok');
+			const cancel = document.getElementById('modal-cancel');
+			document.getElementById('modal-text').textContent = text;
+			ok.textContent = okLabel || 'Так';
+			cancel.textContent = cancelLabel || 'Скасувати';
+			cancel.style.display = cancelLabel === null ? 'none' : 'inline-block';
+			const close = () => { m.style.display = 'none'; };
+			ok.onclick = () => { close(); if (onOk) onOk(); };
+			cancel.onclick = close;
+			m.onclick = e => { if (e.target === m) close(); };
+			m.style.display = 'flex';
+			ok.focus();
 		}
 
 		function quizInProgress() {
-			return quizData.length > 0 && !finished && document.getElementById('setup-area').style.display === 'none';
+			if (!quizData.length || finished) return false;
+			if (document.getElementById('setup-area').style.display !== 'none') return false;
+			return quizData.some(x => x.checked) || document.querySelectorAll('.nav-btn.answered').length > 0;
 		}
-		function okToLeave() {
-			return !quizInProgress() || confirm('Поточний тест буде перервано. Продовжити?');
+		function guard(fn) {
+			if (quizInProgress()) askConfirm('Поточний тест буде перервано. Продовжити?', 'Так, перервати', fn);
+			else fn();
 		}
 
-		function menuPart(id) {
-			if (!okToLeave()) return;
-			launch(shuffleArray(rawData.filter(d => d.group === id)), lastMode);
+		function menuPart(type, key) {
+			guard(() => launch(shuffleArray(rawData.filter(d => d.type === type && (key === '*' || d.key === key))), lastMode));
 		}
 		function menuAll() {
-			if (!okToLeave()) return;
-			launch(shuffleArray(rawData.slice()), lastMode);
+			guard(() => launch(shuffleArray(rawData.slice()), lastMode));
 		}
 		function menuNew() {
-			if (!okToLeave()) return;
-			closeMenu();
-			showSetup();
-			window.scrollTo(0, 0);
+			guard(() => { closeMenu(); showSetup(); window.scrollTo(0, 0); });
 		}
 		function menuMistakes() {
-			if (!okToLeave()) return;
-			startMistakes();
+			guard(startMistakes);
 		}
 
 		function isDone(i) {
@@ -870,6 +1058,39 @@
 			if (mode === 'practice') return false;
 			return document.getElementById('nav-' + i).classList.contains('answered');
 		}
+
+		function show(i) {
+			if (i < 0 || i >= quizData.length) return;
+			current = i;
+			clearTimeout(autoTimer);
+			document.querySelectorAll('.question-block').forEach((b, k) => b.classList.toggle('current', k === i));
+			document.querySelectorAll('.nav-btn').forEach((b, k) => b.classList.toggle('here', mode === 'practice' && k === i));
+			document.getElementById('pager-pos').textContent = `${i + 1} з ${quizData.length}`;
+			document.getElementById('prev-q').disabled = i === 0;
+			document.getElementById('next-q').textContent = i === quizData.length - 1 ? 'Результат' : 'Далі';
+			window.scrollTo(0, 0);
+			const gap = document.querySelector(`#q-${i} .gap-input:not(:disabled)`);
+			if (gap) gap.focus({ preventScroll: true });
+		}
+
+		function nextOne() {
+			if (current < quizData.length - 1) { show(current + 1); return; }
+			const left = quizData.findIndex(x => !x.checked);
+			if (finished) document.getElementById('bottom-area').scrollIntoView({ behavior: 'smooth' });
+			else if (left < 0) finishTest();
+			else askConfirm(`Ще є питання без відповіді: ${quizData.filter(x => !x.checked).length}.`, 'Перейти до них', () => show(left), 'Залишитися');
+		}
+
+		document.addEventListener('keydown', e => {
+			if (mode !== 'practice' || !quizData.length || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+			if (document.getElementById('modal').style.display !== 'none' || document.getElementById('drawer').classList.contains('open')) return;
+			if (e.target.matches('select, button, a, input:not([type="radio"])')) return;
+			if (/^[1-9]$/.test(e.key)) {
+				const r = document.querySelectorAll(`#q-${current} input[type="radio"]`)[e.key - 1];
+				if (r && !r.disabled) r.click();
+			} else if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); nextOne(); }
+			else if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
+		});
 
 		function goNext() {
 			let target = -1;
@@ -897,14 +1118,15 @@
 		});
 
 		/* запам'ятовуємо останні налаштування */
-		const SET_KEY = 'lex_settings_v1';
+		const SET_KEY = 'lex_settings_v5';
 		function saveSettings() {
 			try {
 				localStorage.setItem(SET_KEY, JSON.stringify({
 					groups: Array.from(document.querySelectorAll('.grp:checked')).map(x => x.value),
 					mode: document.querySelector('input[name="mode"]:checked').value,
 					count: document.getElementById('count-input').value,
-					shuffle: document.getElementById('shuffle-input').checked
+					shuffle: document.getElementById('shuffle-input').checked,
+					auto: document.getElementById('auto-input').checked
 				}));
 			} catch (e) { }
 		}
@@ -917,6 +1139,7 @@
 				if (r) r.checked = true;
 				document.getElementById('count-input').value = st.count || 0;
 				document.getElementById('shuffle-input').checked = !!st.shuffle;
+				document.getElementById('auto-input').checked = !!st.auto;
 			} catch (e) { }
 		}
 
@@ -931,26 +1154,26 @@
 			const mc = mistakeItems().length;
 			let html = '';
 			if (mc > 0) {
-				html += `<div class="mistakes-box"><b>Робота над помилками:</b> у вас накопичилось ${mc} завдань, у яких ви помилились.
+				html += `<div class="mistakes-box" id="mistakes-box"><b>Робота над помилками:</b> у вас накопичилось ${mc} завдань, у яких ви помилились.
 					<button class="big-btn" style="margin-top:10px" onclick="startMistakes()">Опрацювати помилки (${mc})</button>
-					<div class="set-tools" style="margin-top:8px"><a onclick="clearMistakes()">Очистити список помилок</a></div></div>`;
+					<button class="big-btn secondary" onclick="clearMistakes()">Скинути всі помилки</button></div>`;
 			}
 			html += '<h2>Оберіть, що проходити</h2><div class="set-tools"><a onclick="setAll(true)">Вибрати все</a><a onclick="setAll(false)">Зняти все</a></div>';
-			let lastSection = '';
-			GROUPS.forEach(g => {
-				if (g.section !== lastSection) {
-					html += `<div class="set-group">${esc(g.section)}</div>`;
-					lastSection = g.section;
-				}
-				const n = rawData.filter(d => d.group === g.id).length;
-				html += `<div class="set-row"><label><input type="checkbox" class="grp" value="${g.id}" checked onchange="updateTotal()">${esc(g.name)}<span class="cnt">(${n})</span></label></div>`;
+			TYPES.forEach(t => {
+				const items = rawData.filter(d => d.type === t.id);
+				html += `<div class="type-sec"><div class="type-head"><div><b>${t.title}</b><span class="cnt">(${items.length})</span><div class="type-hint">${t.hint}</div></div><a class="sec-toggle" onclick="toggleSection('${t.id}')">Усі / жодного</a></div><div class="chips">`;
+				cellsFor(t.id).forEach(c => {
+					html += `<label class="chip-check"><input type="checkbox" class="grp" value="${c.key}" checked onchange="updateTotal()">${c.label}<span class="cnt">(${c.n})</span></label>`;
+				});
+				html += '</div></div>';
 			});
 			html += `<div class="set-group">Режим</div>
-			<div class="set-row"><label><input type="radio" name="mode" value="practice" checked>Тренування: після кожної відповіді одразу видно, правильно чи ні</label></div>
+			<div class="set-row"><label><input type="radio" name="mode" value="practice" checked>Тренування: по одному питанню, одразу видно, правильно чи ні</label></div>
 			<div class="set-row"><label><input type="radio" name="mode" value="exam">Іспит: перевірка тільки після кнопки «Завершити тест»</label></div>
 			<div class="opts">
 				<span>Кількість завдань (0 = усі): <input type="number" id="count-input" min="0" value="0" oninput="updateTotal()"></span>
 				<label><input type="checkbox" id="shuffle-input" checked>Перемішати порядок</label>
+				<label><input type="checkbox" id="auto-input">У тренуванні після правильної відповіді переходити далі</label>
 			</div>
 			<div id="total-info"></div>
 			<button class="big-btn" onclick="startQuiz()">Почати тест</button>`;
@@ -961,7 +1184,14 @@
 
 		function selectedItems() {
 			const ids = Array.from(document.querySelectorAll('.grp:checked')).map(x => x.value);
-			return rawData.filter(d => ids.includes(d.group));
+			return rawData.filter(d => ids.includes(d.key));
+		}
+
+		function toggleSection(t) {
+			const boxes = Array.from(document.querySelectorAll('.grp')).filter(c => c.value.startsWith(t + '|'));
+			const all = boxes.every(c => c.checked);
+			boxes.forEach(c => c.checked = !all);
+			updateTotal();
 		}
 
 		function setAll(v) {
@@ -977,7 +1207,14 @@
 		}
 
 		function clearMistakes() {
-			if (confirm('Очистити список помилок?')) { saveMistakes([]); showSetup(); }
+			const n = loadMistakes().length;
+			if (!n) return;
+			askConfirm(`Скинути всі помилки (${n})? Список очиститься, а самі питання лишаться в тестах.`, 'Так, скинути', () => {
+				saveMistakes([]);
+				updateMistakesBtn();
+				const box = document.getElementById('mistakes-box');
+				if (box) box.remove();
+			});
 		}
 
 		function launch(pool, m) {
@@ -988,16 +1225,21 @@
 			document.getElementById('lead').style.display = 'none';
 			closeMenu();
 			initQuiz();
+			const one = mode === 'practice';
+			document.body.classList.toggle('one', one);
+			document.getElementById('next-btn').style.display = one ? 'none' : 'block';
 			updateLive();
+			show(0);
 			window.scrollTo(0, 0);
 		}
 
 		function startQuiz() {
 			let pool = selectedItems();
-			if (!pool.length) { alert('Оберіть хоча б одну тему.'); return; }
+			if (!pool.length) { askConfirm('Оберіть хоча б одну тему, щоб почати тест.', 'Зрозуміло', null, null); return; }
 			const m = document.querySelector('input[name="mode"]:checked').value;
 			lastMode = m;
 			saveSettings();
+			autoNext = document.getElementById('auto-input').checked;
 			const doShuffle = document.getElementById('shuffle-input').checked;
 			const c = parseInt(document.getElementById('count-input').value) || 0;
 			if (doShuffle || (c > 0 && c < pool.length)) shuffleArray(pool);
@@ -1147,7 +1389,8 @@
 				navBtn.onclick = (e) => {
 					e.preventDefault();
 					closeMenu();
-					document.getElementById(`q-${index}`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+					if (mode === 'practice') show(index);
+					else document.getElementById(`q-${index}`).scrollIntoView({ behavior: 'smooth', block: 'start' });
 				};
 				navContainer.appendChild(navBtn);
 			});
@@ -1169,7 +1412,7 @@
 		}
 
 		/* перевірка одного питання (і в тренуванні, і в кінці іспиту) */
-		function checkQuestion(index) {
+		function checkQuestion(index, record = true) {
 			const item = quizData[index];
 			if (item.checked) return;
 			item.checked = true;
@@ -1245,15 +1488,22 @@
 			item.ok = isCorrect;
 			navBtn.classList.remove('answered');
 			navBtn.classList.add(isCorrect ? 'correct' : 'wrong');
-			recordResult(item, isCorrect);
+			if (record) recordResult(item, isCorrect);
+			if (record && isCorrect && autoNext && mode === 'practice' && !finished && index === current && index < quizData.length - 1) {
+				autoTimer = setTimeout(() => show(index + 1), 900);
+			}
 			updateMistakesBtn();
 			updateLive();
 		}
 
-		function finishTest() {
+		function finishTest(sure) {
 			if (finished) return;
-			quizData.forEach((item, index) => checkQuestion(index));
+			const answered = i => quizData[i].checked || document.getElementById('nav-' + i).classList.contains('answered');
+			const empty = quizData.filter((_, i) => !answered(i)).length;
+			if (empty && sure !== true) { askConfirm(`Без відповіді: ${empty}. Завершити тест?`, 'Завершити', () => finishTest(true)); return; }
 			finished = true;
+			clearTimeout(autoTimer);
+			quizData.forEach((item, index) => checkQuestion(index, answered(index)));
 			const total = quizData.length;
 			const score = quizData.filter(x => x.ok).length;
 			const wrong = total - score;
